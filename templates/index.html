@@ -1,1 +1,19 @@
 <!-- Extend base.html and add this page’s heading and content. -->
+{% extends "base.html" %}
+
+{% block content %}
+  <h2>Home</h2>
+  <img src="{{ url_for('static', path='twitterbird.png') }}" alt="Twitter Clone Logo" class="banner-img">
+
+  {% for msg in messages %}
+    <article data-message-id="{{ msg['id'] }}">
+      <div class="post-meta">
+        <strong>@{{ msg['username'] }}</strong> (Age: {{ msg['age'] }}) &middot;
+        <time datetime="{{ msg['created_at'] }}">{{ msg['created_at'] }}</time>
+      </div>
+      <p>{{ msg['message'] }}</p>
+    </article>
+  {% else %}
+    <p>No messages yet.</p>
+  {% endfor %}
+{% endblock %}

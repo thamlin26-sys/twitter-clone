@@ -2,7 +2,9 @@
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 import sqlite3
+from typing import Optional
 from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from db_create import initialize_database
@@ -22,7 +24,7 @@ def connect(request):
         connection.close()
 
 
-def create_app(database_path="social.db"):
+def create_app(database_path: Optional[str] = "social.db"):
     # Initialization waits until the server or TestClient starts this app.
     # Importing this module does not open the normal database.
     @asynccontextmanager
@@ -39,9 +41,43 @@ def create_app(database_path="social.db"):
     def health():
         return {"status": "ready"}
 
-    # Add the five HTML routes here, before return app.
-    # Use connect(request) whenever a route needs the database.
-    # Use templates.TemplateResponse to render your HTML files.
+    @app.get("/", response_class=HTMLResponse)
+    def home(request: Request):
+        with connect(request) as db:
+            rows = db.execute(
+                """
+                SELECT
+                    messages.id,
+                    messages.message,
+                    messages.created_at,
+                    users.username,
+                    users.age
+                FROM messages
+                JOIN users ON messages.sender_id = users.id
+                ORDER BY messages.created_at DESC, messages.id DESC
+                """
+            ).fetchall()
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={"messages": rows},
+        )
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login(request: Request):
+        return templates.TemplateResponse(request=request, name="login.html")
+
+    @app.get("/logout", response_class=HTMLResponse)
+    def logout(request: Request):
+        return templates.TemplateResponse(request=request, name="logout.html")
+
+    @app.get("/create_message", response_class=HTMLResponse)
+    def create_message(request: Request):
+        return templates.TemplateResponse(request=request, name="create_message.html")
+
+    @app.get("/create_user", response_class=HTMLResponse)
+    def create_user(request: Request):
+        return templates.TemplateResponse(request=request, name="create_user.html")
 
     return app
 
